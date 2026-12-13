@@ -105,16 +105,22 @@ def test_exclude_one():
             pass
 
     inst = C(1, 2, 3)
+    assert inst.a == 1
     assert not hasattr(inst, "b")
+    assert inst.c == 3
 
 
 def test_exclude_many():
     @autoinit(exclude=["b", "c"])
     class C:
         def __init__(self, a, b, c):
+            assert self.a == a
             assert not hasattr(self, "b")
+            assert not hasattr(self, "c")
 
     inst = C(1, 2, 3)
+    assert inst.a == 1
+    assert not hasattr(inst, "b")
     assert not hasattr(inst, "c")
 
 
@@ -171,4 +177,9 @@ def test_kwargs():
 def test_import_module_as_func():
     import autoinit as autoinit_module  # pylint: disable=import-outside-toplevel
 
-    assert autoinit_module.autoinit is autoinit
+    @autoinit_module
+    class C:
+        def __init__(self, a):
+            pass
+
+    assert C(1).a == 1
