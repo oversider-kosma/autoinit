@@ -2,12 +2,17 @@
 
 import sys
 from functools import wraps as _wraps
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _version
 from inspect import isclass as _isclass
 from inspect import isfunction as _isfunction
 from inspect import signature as _signature
 from warnings import warn as _warn
 
-__version__ = "1.1.1"
+try:
+    __version__ = _version("autoinit")
+except PackageNotFoundError:
+    __version__ = "0.0.0-dev"
 
 
 class AutoinitWarning(UserWarning, ValueError):
