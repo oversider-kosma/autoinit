@@ -2,28 +2,24 @@ name: Pylint
 
 on:
   push:
-    branches:
-      - "master"
+    branches: [master]
   pull_request:
-    branches:
-      - "master"
+    branches: [master]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  lint:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.11"]
+
     steps:
-    - uses: actions/checkout@v3
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v3
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install pylint pytest
-    - name: Analysing the code with pylint
-      run: |
-        pylint $(git ls-files '*.py')
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Analyse code
+        run: uv run --locked --with pylint pylint $(git ls-files '*.py')
