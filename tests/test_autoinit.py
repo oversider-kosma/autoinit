@@ -183,3 +183,86 @@ def test_import_module_as_func():
             pass
 
     assert C(1).a == 1
+
+
+def test_partial_positional_defaults():
+    class C:
+        @autoinit
+        def __init__(self, a, b=2, c=3):
+            pass
+
+    inst = C(1, 5)
+    assert (inst.a, inst.b, inst.c) == (1, 5, 3)
+
+
+def test_invalid_arguments_do_not_assign_attributes():
+    class C:
+        @autoinit
+        def __init__(self, a, b=2):
+            pass
+
+    instance = C.__new__(C)
+
+    with pytest.raises(TypeError):
+        C.__init__(instance, 1, a=5)
+
+    assert not hasattr(instance, "a")
+    assert not hasattr(instance, "b")
+
+
+def test_missing_argument_does_not_assign_attributes():
+    class C:
+        @autoinit
+        def __init__(self, a, b):
+            pass
+
+    instance = C.__new__(C)
+
+    with pytest.raises(TypeError):
+        C.__init__(instance, 1)
+
+    assert not hasattr(instance, "a")
+
+
+def test_unexpected_keyword_does_not_assign_attributes():
+    class C:
+        @autoinit
+        def __init__(self, a):
+            pass
+
+    instance = C.__new__(C)
+
+    with pytest.raises(TypeError):
+        C.__init__(instance, 1, unknown=2)
+
+    assert not hasattr(instance, "a")
+
+
+def test_double_method_decoration():
+    calls = []
+
+    class C:
+        @autoinit
+        @autoinit
+        def __init__(self, a):
+            calls.append(1)
+
+    inst = C(42)
+
+    assert inst.a == 42
+    assert calls == [1]
+
+
+def test_class_decoration_of_decorated_method():
+    calls = []
+
+    @autoinit
+    class C:
+        @autoinit
+        def __init__(self, a):
+            calls.append(1)
+
+    inst = C(42)
+
+    assert inst.a == 42
+    assert calls == [1]
