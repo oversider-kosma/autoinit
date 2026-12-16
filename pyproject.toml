@@ -5,8 +5,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "autoinit"
-version = "2.0.0"
-description = "Python decorator for automatic initialization instance attributes"
+version = "2.0.1"
+description = "Python decorator for automatic initialization of instance attributes"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
