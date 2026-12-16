@@ -1,9 +1,6 @@
-# pylint: disable=missing-module-docstring
+"""Automatically assign __init__ arguments to instance attributes."""
 
 import sys
-
-# from ast import literal_eval
-# from os import path
 from functools import wraps as _wraps
 from inspect import isclass as _isclass
 from inspect import isfunction as _isfunction
@@ -13,8 +10,8 @@ from warnings import warn as _warn
 __version__ = "1.1.1"
 
 
-class AutoinitWarning(UserWarning, ValueError):  # pylint: disable=missing-class-docstring
-    pass
+class AutoinitWarning(UserWarning, ValueError):
+    """Warning raised when autoinit decorates a non-__init__ function."""
 
 
 def autoinit(*decoargs, **decokwargs):
@@ -51,20 +48,12 @@ def autoinit(*decoargs, **decokwargs):
     no_warn = decokwargs.get("no_warn", False)
     exclude = decokwargs.get("exclude", [])
 
-    if sys.version_info.major > 2:
-        unicode = str
-    else:
-        unicode = type("")  # pylint: disable=redundant-u-string-prefix
-        # we are running on 2.7 too
-
-    acceptable_str_types = (str, unicode)
-
-    if isinstance(exclude, acceptable_str_types):
+    if isinstance(exclude, str):
         exclude = [exclude]
 
     def inner_decorator(init_or_class):
         if _isclass(init_or_class):
-            func = getattr(init_or_class, "__init__")
+            func = init_or_class.__init__
         elif _isfunction(init_or_class):
             func = init_or_class
         else:
@@ -91,6 +80,7 @@ def autoinit(*decoargs, **decokwargs):
         def inner(self, *args, **kwargs):
             if reverse:
                 func(self, *args, **kwargs)
+
             args_vals = args[:]
             if func.__defaults__:
                 args_vals += func.__defaults__[len(args) - len(args_names) :]
@@ -103,16 +93,8 @@ def autoinit(*decoargs, **decokwargs):
 
             for key, val in all_kwargs.items():
                 if key not in exclude:
-                    if (
-                        type(self.__class__).__name__ != "classobj"
-                        and hasattr(self, "__slots__")
-                        and key not in self.__slots__
-                    ):
-                        raise AttributeError(
-                            "Can not assign attribute '%s': it is not "  # pylint:disable=consider-using-f-string
-                            "listed in %s.__slots__" % (key, self.__class__)
-                        )
                     setattr(self, key, val)
+
             if not reverse:
                 func(self, *args, **kwargs)
 
@@ -131,12 +113,9 @@ def autoinit(*decoargs, **decokwargs):
 _MODULE = sys.modules[__name__]
 
 
-class _Module(type(_MODULE)):  # pylint: disable=too-few-public-methods
+class _Module(type(_MODULE)):
     def __init__(self, name, doc=None):
-        if sys.version_info.major > 2:
-            super().__init__(name, doc)
-        else:
-            super(_Module, self).__init__(name, doc)  # pylint: disable=bad-super-call, super-with-arguments
+        super().__init__(name, doc)
         for attr_name in dir(_MODULE):
             setattr(self, attr_name, getattr(_MODULE, attr_name))
 
@@ -146,7 +125,7 @@ class _Module(type(_MODULE)):  # pylint: disable=too-few-public-methods
     __doc__ = autoinit.__doc__
 
 
-sys.modules[__name__] = _Module(__name__)
+_MODULE.__class__ = _Module
 # so `import autoinit` now works as `from autoinit import autoinit`
 
 del _Module
