@@ -1,1 +1,2 @@
-include README.md LICENSE CHANGELOG.md
+include LICENSE.md
+include CHANGELOG.md

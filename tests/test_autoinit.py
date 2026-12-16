@@ -1,44 +1,29 @@
-#!/bin/env python
-# -*- coding: utf-8 -*-
 # pylint: disable=no-member, unused-variable, too-few-public-methods, invalid-name, unused-argument
 # pylint: disable=missing-class-docstring, missing-function-docstring, missing-module-docstring
 
-import os
-import sys
+import warnings
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
+from autoinit import AutoinitWarning, autoinit
 
 
-# let's be sure we importing testing version, not system-installed (if any)
-_path = os.path.split(os.path.abspath(__file__))[0]
-_path = os.path.join(_path, '..', 'src')
-sys.path.insert(0, _path)
-del _path
-
-from autoinit import autoinit, AutoinitWarning # pylint: disable=wrong-import-position
-
-
-class BaseObj(object):  #pylint: disable=useless-object-inheritance
-    pass
-
-
-class Base:
-    pass
-
-
-def class_with_deco_builder(from_object=False):
+def class_with_deco_builder():
     @autoinit
-    class C(BaseObj if from_object else Base):
-        def __init__(self, a, b='default value'):
-            self.c = 'in init value'
+    class C:
+        def __init__(self, a, b="default value"):
+            self.c = "in init value"
+
     return C
 
 
-def class_with_decorated_method_builder(from_object=True):
-    class C(BaseObj if from_object else Base):
+def class_with_decorated_method_builder():
+    class C:
         @autoinit
-        def __init__(self, a, b='default value'):
-            self.c = 'in init value'
+        def __init__(self, a, b="default value"):
+            self.c = "in init value"
+
     return C
 
 
@@ -46,49 +31,38 @@ def test_classdecorator():
     C = class_with_deco_builder()
     inst = C(1)
     assert inst.a == 1
-    assert inst.b == 'default value'
-    assert inst.c == 'in init value'
-
-
-if sys.version_info.major == 2:
-    def test_classdecorator_newstyle():
-        C = class_with_deco_builder(from_object=True)
-        inst = C(1)
-        assert inst.a == 1
-        assert inst.b == 'default value'
-        assert inst.c == 'in init value'
+    assert inst.b == "default value"
+    assert inst.c == "in init value"
 
 
 def test_methoddecorator():
     C = class_with_decorated_method_builder()
     inst = C(1)
     assert inst.a == 1
-    assert inst.b == 'default value'
-    assert inst.c == 'in init value'
-
-
-if sys.version_info.major == 2:
-    def test_methoddecorator_newstyle():
-        C = class_with_decorated_method_builder(from_object=True)
-        inst = C(1)
-        assert inst.a == 1
-        assert inst.b == 'default value'
-        assert inst.c == 'in init value'
+    assert inst.b == "default value"
+    assert inst.c == "in init value"
 
 
 def test_warning_is_thrown():
     with pytest.warns(AutoinitWarning):
-        class C(Base):
+
+        class C:
             @autoinit
-            def not_init(self, a, b='default value'):
-                self.c = 'in init value'  # pylint: disable=attribute-defined-outside-init
+            def not_init(self, a, b="default value"):
+                self.c = "in init value"  # pylint: disable=attribute-defined-outside-init
 
 
 def test_warning_suppression():
-    class C(Base):
-        @autoinit(no_warn=True)
-        def not_init(self, a, b='default value'):
-            self.c = 'in init value'  # pylint: disable=attribute-defined-outside-init
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+
+        class C:
+            @autoinit(no_warn=True)
+            def not_init(self, a, b="default value"):
+                self.c = "in init value"  # pylint: disable=attribute-defined-outside-init
+
+    assert not caught
+
 
 def test_exception():
     with pytest.raises(ValueError):
@@ -96,19 +70,21 @@ def test_exception():
 
 
 def test_noreverse():
-    class C(BaseObj):
+    class C:
         @autoinit
         def __init__(self, a, b=2):
             assert self.b == 2
+
     assert C(1).a == 1
 
 
 def test_reverse():
-    class C(BaseObj):
+    class C:
         @autoinit(reverse=True)
         def __init__(self, a, b=2):
-            assert not hasattr(self, 'a')
-            assert not hasattr(self, 'b')
+            assert not hasattr(self, "a")
+            assert not hasattr(self, "b")
+
     inst = C(1)
     assert inst.a == 1
     assert inst.b == 2
@@ -116,82 +92,82 @@ def test_reverse():
 
 def test_init_noargs():
     @autoinit
-    class C(BaseObj):
+    class C:
         def __init__(self):
             self.q = 5
+
     assert C().q == 5
 
 
-if sys.version_info.major == 2:
-    def test_init_noargs_oldstyle():
-        @autoinit
-        class C:
-            def __init__(self):
-                self.q = 5
-        assert C().q == 5
-
-
 def test_exclude_one():
-    class C(BaseObj):
-        @autoinit(exclude='b')
+    class C:
+        @autoinit(exclude="b")
         def __init__(self, a, b, c):
             pass
+
     inst = C(1, 2, 3)
-    assert not hasattr(inst, 'b')
+    assert inst.a == 1
+    assert not hasattr(inst, "b")
+    assert inst.c == 3
 
 
 def test_exclude_many():
-    @autoinit(exclude=['b', 'c'])
-    class C(BaseObj):
+    @autoinit(exclude=["b", "c"])
+    class C:
         def __init__(self, a, b, c):
-            assert not hasattr(self, 'b')
+            assert self.a == a
+            assert not hasattr(self, "b")
+            assert not hasattr(self, "c")
 
     inst = C(1, 2, 3)
-    assert not hasattr(inst, 'c')
+    assert inst.a == 1
+    assert not hasattr(inst, "b")
+    assert not hasattr(inst, "c")
+
 
 def test_slots():
     @autoinit
-    class C(BaseObj):
-        __slots__ = ['a', 'b']
+    class C:
+        __slots__ = ["a", "b"]
+
         def __init__(self, a, b):
             pass
+
     inst = C(1, 2)
     assert inst.a == 1 and inst.b == 2
 
+
 def test_slots_raises():
     with pytest.raises(AttributeError):
-        @autoinit
-        class C(BaseObj):
-            __slots__ = ['a', 'b']
-            def __init__(self, a, b, c=3):
-                pass
-        inst = C(1, 2)
 
-def test_slots_excluded_not_raises():
-    @autoinit(exclude='c')
-    class C(BaseObj):
-        __slots__ = ['a', 'b']
-        def __init__(self, a, b, c=3):
-            pass
-    inst = C(1, 2)
-    assert not hasattr(inst, 'c')
-
-if sys.version_info.major == 2:
-    def test_oldstyle_class_not_raises():
         @autoinit
         class C:
-            __slots__ = ['a', 'b']
+            __slots__ = ["a", "b"]
+
             def __init__(self, a, b, c=3):
                 pass
-        inst = C(1, 2)
-        assert inst.c == 3
+
+        C(1, 2)
+
+
+def test_slots_excluded_not_raises():
+    @autoinit(exclude="c")
+    class C:
+        __slots__ = ["a", "b"]
+
+        def __init__(self, a, b, c=3):
+            pass
+
+    inst = C(1, 2)
+    assert not hasattr(inst, "c")
+
 
 def test_kwargs():
     def foo_func():
         pass
 
     @autoinit
-    class C(BaseObj):
+    class C:
         def __init__(self, a, some_callback):
             pass
 
@@ -200,5 +176,144 @@ def test_kwargs():
 
 
 def test_import_module_as_func():
-    import autoinit as autoinit_module  # pylint: disable=import-outside-toplevel
-    assert autoinit_module.autoinit is autoinit
+    import autoinit as autoinit_module  # noqa: PLC0415
+
+    @autoinit_module
+    class C:
+        def __init__(self, a):
+            pass
+
+    assert C(1).a == 1
+
+
+def test_partial_positional_defaults():
+    class C:
+        @autoinit
+        def __init__(self, a, b=2, c=3):
+            pass
+
+    inst = C(1, 5)
+    assert (inst.a, inst.b, inst.c) == (1, 5, 3)
+
+
+def test_invalid_arguments_do_not_assign_attributes():
+    class C:
+        @autoinit
+        def __init__(self, a, b=2):
+            pass
+
+    instance = C.__new__(C)
+
+    with pytest.raises(TypeError):
+        C.__init__(instance, 1, a=5)  # pylint: disable=redundant-keyword-arg
+
+    assert not hasattr(instance, "a")
+    assert not hasattr(instance, "b")
+
+
+def test_missing_argument_does_not_assign_attributes():
+    class C:
+        @autoinit
+        def __init__(self, a, b):
+            pass
+
+    instance = C.__new__(C)
+
+    with pytest.raises(TypeError):
+        C.__init__(instance, 1)  # pylint: disable=no-value-for-parameter
+
+    assert not hasattr(instance, "a")
+
+
+def test_unexpected_keyword_does_not_assign_attributes():
+    class C:
+        @autoinit
+        def __init__(self, a):
+            pass
+
+    instance = C.__new__(C)
+
+    with pytest.raises(TypeError):
+        C.__init__(instance, 1, unknown=2)  # pylint: disable=unexpected-keyword-arg
+
+    assert not hasattr(instance, "a")
+
+
+def test_double_method_decoration():
+    calls = []
+
+    class C:
+        @autoinit
+        @autoinit
+        def __init__(self, a):
+            calls.append(1)
+
+    inst = C(42)
+
+    assert inst.a == 42
+    assert calls == [1]
+
+
+def test_class_decoration_of_decorated_method():
+    calls = []
+
+    @autoinit
+    class C:
+        @autoinit
+        def __init__(self, a):
+            calls.append(1)
+
+    inst = C(42)
+
+    assert inst.a == 42
+    assert calls == [1]
+
+
+def test_concurrent_initialization():
+    class Example:
+        @autoinit
+        def __init__(self, value, label="default"):
+            pass
+
+    def create_instance(index):
+        instance = Example(index, str(index))
+        assert instance.value == index
+        assert instance.label == str(index)
+        return instance
+
+    with ThreadPoolExecutor(max_workers=16) as executor:
+        instances = list(executor.map(create_instance, range(1000)))
+
+    assert len(instances) == 1000
+    assert len({id(instance) for instance in instances}) == 1000
+
+
+def test_concurrent_initialization_with_exclude():
+    class Example:
+        @autoinit(exclude=["ignored"])
+        def __init__(self, value, ignored):
+            pass
+
+    def create_instance(index):
+        instance = Example(index, index)
+        assert instance.value == index
+        assert not hasattr(instance, "ignored")
+
+    with ThreadPoolExecutor(max_workers=16) as executor:
+        list(executor.map(create_instance, range(1000)))
+
+
+def test_exclude_configuration_is_immutable():
+    excluded = ["ignored"]
+
+    class Example:
+        @autoinit(exclude=excluded)
+        def __init__(self, value, ignored):
+            pass
+
+    excluded.clear()
+
+    instance = Example(1, 2)
+
+    assert instance.value == 1
+    assert not hasattr(instance, "ignored")

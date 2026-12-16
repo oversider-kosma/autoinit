@@ -1,42 +1,63 @@
+
 [build-system]
-requires = ['setuptools>=42', 'wheel']
-build-backend = 'setuptools.build_meta'
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "autoinit"
-version = "1.1.1"
-authors = [
-  { name="Constantine Kosmachevski", email="oversider.kosma@gmail.com" },
-]
+version = "2.0.0"
 description = "Python decorator for automatic initialization instance attributes"
 readme = "README.md"
-license = { file = "LICENSE.md" }
-requires-python = ">=2.7"
-keywords = ["__init__","construcor", "OOP", "sugar"]
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE.md"]
+
+authors = [
+    { name = "Constantine Kosmachevski", email = "oversider.kosma@gmail.com" },
+]
+
+keywords = ["__init__", "constructor", "OOP", "sugar"]
+
 classifiers = [
     "Development Status :: 5 - Production/Stable",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python",
-    "Programming Language :: Python :: 2.7",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.5",
-    "Programming Language :: Python :: 3.6",
-    "Programming Language :: Python :: 3.7",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Python :: Implementation :: PyPy",
-    "Programming Language :: Python :: Implementation :: Jython",
+    "Operating System :: OS Independent",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Utilities",
-    "Operating System :: OS Independent"
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/oversider-kosma/autoinit"
-"Bug Tracker" = "https://github.com/oversider-kosma/autoinit/issues"
+Homepage = "https://github.com/oversider-kosma/autoinit"
+Repository = "https://github.com/oversider-kosma/autoinit"
+Issues = "https://github.com/oversider-kosma/autoinit/issues"
 
-[tool.distutils.bdist_wheel]
-universal = true
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.14",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["autoinit"]
+
+[tool.uv]
+package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src"]
+extend-exclude = ["README.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["PLR2004"]
