@@ -1,6 +1,6 @@
 # autoinit
 
-[![Tests](https://github.com/oversider-kosma/autoinit/actions/workflows/test_cpython.yml/badge.svg?branch=master)](https://github.com/oversider-kosma/autoinit/actions/workflows/test_cpython.yml)
+[![Tests](https://github.com/oversider-kosma/autoinit/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/oversider-kosma/autoinit/actions/workflows/test.yml)
 
 ##  What
 A small Python decorator for automatic initialization of instance attributes.
@@ -12,6 +12,8 @@ pip install autoinit
 ```
 
 **Requirements:** Python 3.11+
+
+Tested with CPython 3.11–3.15 and PyPy 3.11–3.12.
 
 
 ### Usage
