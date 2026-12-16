@@ -53,10 +53,7 @@ def autoinit(*decoargs, **decokwargs):
     no_warn = decokwargs.get("no_warn", False)
     exclude = decokwargs.get("exclude", [])
 
-    if isinstance(exclude, str):
-        exclude = (exclude,)
-    else:
-        exclude = tuple(exclude)
+    exclude = (exclude,) if isinstance(exclude, str) else tuple(exclude)
 
     def inner_decorator(init_or_class):
         if _isclass(init_or_class):
@@ -78,7 +75,8 @@ def autoinit(*decoargs, **decokwargs):
                 AutoinitWarning(
                     "autoinit decorator intended to be applied only to __init__"
                     " method (use autoinit(no_warn=True) to suppress this warning)"
-                )
+                ),
+                stacklevel=2,
             )
 
         args_names = func.__code__.co_varnames[1 : func.__code__.co_argcount]
@@ -92,7 +90,7 @@ def autoinit(*decoargs, **decokwargs):
             if func.__defaults__:
                 args_vals += func.__defaults__[len(args) - len(args_names) :]
 
-            all_kwargs = dict(zip(args_names, args_vals))
+            all_kwargs = dict(zip(args_names, args_vals, strict=False))
             all_kwargs.update(kwargs)
 
             if not reverse:
@@ -136,4 +134,3 @@ _MODULE.__class__ = _Module
 # so `import autoinit` now works as `from autoinit import autoinit`
 
 del _Module
-del _MODULE

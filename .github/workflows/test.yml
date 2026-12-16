@@ -55,3 +55,20 @@ jobs:
 
       - name: Run tests
         run: uv run --locked --python "${{ matrix.python.version }}" pytest
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+
+      - name: Run Ruff
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .

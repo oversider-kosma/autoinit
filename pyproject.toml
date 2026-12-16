@@ -34,6 +34,7 @@ Issues = "https://github.com/oversider-kosma/autoinit/issues"
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "ruff>=0.14",
 ]
 
 [tool.setuptools]
@@ -46,3 +47,15 @@ package = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src"]
+extend-exclude = ["README.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["PLR2004"]

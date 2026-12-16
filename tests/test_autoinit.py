@@ -176,7 +176,7 @@ def test_kwargs():
 
 
 def test_import_module_as_func():
-    import autoinit as autoinit_module  # pylint: disable=import-outside-toplevel
+    import autoinit as autoinit_module  # noqa: PLC0415
 
     @autoinit_module
     class C:
@@ -205,7 +205,7 @@ def test_invalid_arguments_do_not_assign_attributes():
     instance = C.__new__(C)
 
     with pytest.raises(TypeError):
-        C.__init__(instance, 1, a=5)
+        C.__init__(instance, 1, a=5)  # pylint: disable=redundant-keyword-arg
 
     assert not hasattr(instance, "a")
     assert not hasattr(instance, "b")
@@ -220,7 +220,7 @@ def test_missing_argument_does_not_assign_attributes():
     instance = C.__new__(C)
 
     with pytest.raises(TypeError):
-        C.__init__(instance, 1)
+        C.__init__(instance, 1)  # pylint: disable=no-value-for-parameter
 
     assert not hasattr(instance, "a")
 
@@ -234,7 +234,7 @@ def test_unexpected_keyword_does_not_assign_attributes():
     instance = C.__new__(C)
 
     with pytest.raises(TypeError):
-        C.__init__(instance, 1, unknown=2)
+        C.__init__(instance, 1, unknown=2)  # pylint: disable=unexpected-keyword-arg
 
     assert not hasattr(instance, "a")
 
