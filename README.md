@@ -1,84 +1,132 @@
-![Tests Pypy](https://github.com/oversider-kosma/autoinit/actions/workflows/pylint.yml/badge.svg?branch=master)
-![Tests CPython](https://github.com/oversider-kosma/autoinit/actions/workflows/test_cpython.yml/badge.svg?branch=master)
-![Tests Pypy](https://github.com/oversider-kosma/autoinit/actions/workflows/test_pypy.yml/badge.svg?branch=master)
-
 # autoinit
-> Python decorator for automatic initialization instance attributes
 
-### What
-```python3
-import autoinit  # same as `from autoinit import autoinit`
+[![Tests](https://github.com/oversider-kosma/autoinit/actions/workflows/test_cpython.yml/badge.svg?branch=master)](https://github.com/oversider-kosma/autoinit/actions/workflows/test_cpython.yml)
 
-@autoinit
-class X:
-    def __init__(self, a, b, c, d:int, e=99.99, f='some_default_value'):
-	    print("__init__ do some another things")
+##  What
+A small Python decorator for automatic initialization of instance attributes.
 
-x = X(42, 100, 500, None)
-#  Output: "__init__ do some another things"
+## How
 
-print(x.__dict__)
-# Output: {'a': 42, 'b': 100, 'c': 500, 'd': None, 'e': 99.99, 'f': 'some_default_value'}
+```bash
+pip install autoinit
 ```
 
-### How
-$ ```pip install autoinit```
-### Where
-Tested in:
-* CPython: 2.7, 3.5-3.11
-* Pypy: 2.7, 3.5-3.9
-* Jython: 2.7
+**Requirements:** Python 3.11+
 
 
-...but with a high probability will work with other implementations as well.
+### Usage
 
-### Why
-A lot of elementary assignments inside `__init__` are a fairly frequent and rather dull case.
+```python
+import autoinit
 
-```python3
-class FiveDimensionRecord:
-    def __init__(self, x:int, y:int, z:int, u:int,
-                 v:int, dt:typing.Optional[datetime]=None, description:str=''):
+@autoinit
+class Example:
+    def __init__(self, a, b, c=42):
+        print("Custom initialization logic")
+
+instance = Example(1, 2)
+
+print(instance.__dict__)
+# {'a': 1, 'b': 2, 'c': 42}
+```
+
+The decorator assigns constructor arguments to instance attributes before calling `__init__`.
+
+You can also decorate the `__init__` method directly:
+
+```python
+from autoinit import autoinit #same as `import autoinit`
+
+class Example:
+    @autoinit
+    def __init__(self, a, b=42):
+        self.result = a + b
+```
+
+Both forms are equivalent.
+
+### Options
+
+#### `exclude`
+
+Skip selected attributes.
+
+```python
+@autoinit(exclude="internal")
+class Example:
+    def __init__(self, name, internal):
+        ...
+```
+
+You can exclude multiple attributes:
+
+```python
+@autoinit(exclude=["internal", "temporary"])
+```
+
+Default: `[]`.
+
+#### `no_warn`
+
+Suppress the warning when decorating a function other than `__init__`.
+(Handy for decorating a helper method called from `__init__`, rather than `__init__` itself.)
+```python
+@autoinit(no_warn=True)
+def initialize(self, value):
+    ...
+```
+
+Default: `False`.
+
+#### `reverse`
+
+Call the original method before assigning attributes.
+
+```python
+@autoinit(reverse=True)
+def __init__(self, value):
+    ...
+```
+
+Default: `False`.
+
+## Why?
+
+A long list of basic assignments in `__init__` is both common and tedious.
+
+```python
+class Record:
+    def __init__(self, x, y, z, description=""):
         self.x = x
         self.y = y
         self.z = z
         self.u = u
         self.v = v
-        self.dt = dt or datetime.now()
+        self.dt = dt or datetime.now(
         self.description = description
 ```
+ 
+ Dataclasses don't make it much more fun either, mainly because you still can't declare multiple attributes all at once on a single line.
 
-Dataclasses do not make it much more fun, mainly because you still cannot declare attributes in one line
-```python3
-@dataclass
-class FiveDimensionRecord:
-    x: int
-    y: int
-    z: int
-    u: int
-    v: int
-    dt: 'typing.Any' = None
-    description: str = ''
 
-    def __post_init__(self):
-        self.dt = self.dt or datetime.now()
-```
+With `autoinit`, the assignments are automatic:
 
-With `autoinit` it looks much more compact and minimalistic
-
-```python3
-class FiveDimensionRecord:
+```python
+class Record:
     @autoinit
-    def __init__(self, x:int, y:int, z:int,
-                 u:int, v:int, dt=None, description:str=''):
-        self.dt = self.dt or datetime.now()
+    def __init__(self, x, y, z, u, v, description=""):
+        pass
 ```
 
-### Options
-* `@autoinit(exclude='attr')` or `@autoinit(exclude=['attr1', 'attr2]')`: skip specified attributes. Default: `[]`
+And you can still use the constructor body for custom initialization:
 
-* `@autoinit(no_warn=True)`: do not throw warning if decorator applied to non-`__init__` method. Default: `False`.
+```python
+from datetime import datetime
 
-* `@autoinit(reverse=True)`: invert the order of actions - first call the wrapped method (which is usually `__init__`), and then do assignment. Default: `False`.
-
-The decorator itself can be equally applied to both the `__init__` method and the entire class.
+class Record:
+    @autoinit
+    def __init__(self, x, y, timestamp=None):
+        self.timestamp = self.timestamp or datetime.now()
+```
+<br>
+`autoinit` is intentionally small. It does not replace dataclasses or attempt to provide a general-purpose data model.
