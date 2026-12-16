@@ -49,7 +49,9 @@ def autoinit(*decoargs, **decokwargs):
     exclude = decokwargs.get("exclude", [])
 
     if isinstance(exclude, str):
-        exclude = [exclude]
+        exclude = (exclude,)
+    else:
+        exclude = tuple(exclude)
 
     def inner_decorator(init_or_class):
         if _isclass(init_or_class):

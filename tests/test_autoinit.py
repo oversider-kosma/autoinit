@@ -2,6 +2,7 @@
 # pylint: disable=missing-class-docstring, missing-function-docstring, missing-module-docstring
 
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -266,3 +267,53 @@ def test_class_decoration_of_decorated_method():
 
     assert inst.a == 42
     assert calls == [1]
+
+
+def test_concurrent_initialization():
+    class Example:
+        @autoinit
+        def __init__(self, value, label="default"):
+            pass
+
+    def create_instance(index):
+        instance = Example(index, str(index))
+        assert instance.value == index
+        assert instance.label == str(index)
+        return instance
+
+    with ThreadPoolExecutor(max_workers=16) as executor:
+        instances = list(executor.map(create_instance, range(1000)))
+
+    assert len(instances) == 1000
+    assert len({id(instance) for instance in instances}) == 1000
+
+
+def test_concurrent_initialization_with_exclude():
+    class Example:
+        @autoinit(exclude=["ignored"])
+        def __init__(self, value, ignored):
+            pass
+
+    def create_instance(index):
+        instance = Example(index, index)
+        assert instance.value == index
+        assert not hasattr(instance, "ignored")
+
+    with ThreadPoolExecutor(max_workers=16) as executor:
+        list(executor.map(create_instance, range(1000)))
+
+
+def test_exclude_configuration_is_immutable():
+    excluded = ["ignored"]
+
+    class Example:
+        @autoinit(exclude=excluded)
+        def __init__(self, value, ignored):
+            pass
+
+    excluded.clear()
+
+    instance = Example(1, 2)
+
+    assert instance.value == 1
+    assert not hasattr(instance, "ignored")
